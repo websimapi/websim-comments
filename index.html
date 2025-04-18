@@ -17,6 +17,11 @@
     .username {
       font-weight: bold;
       color: #1a73e8;
+      text-decoration: none;
+    }
+    
+    .username:hover {
+      text-decoration: underline;
     }
     
     .date {
@@ -103,9 +108,10 @@
         'No content';
         
       const date = new Date(comment.created_at).toLocaleString();
+      const username = comment.author?.username || 'Anonymous';
       
       li.innerHTML = `
-        <span class="username">${comment.author?.username || 'Anonymous'}:</span>
+        <a href="https://websim.ai/@${username}" class="username">${username}</a>:
         ${content}
         <span class="date">${date}</span>
       `;
