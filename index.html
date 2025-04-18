@@ -23,52 +23,56 @@
       color: #666;
       font-size: 0.9em;
     }
-    
-    .order-toggle {
-      margin-bottom: 15px;
-      cursor: pointer;
-      background: #f0f0f0;
-      border: 1px solid #ddd;
-      padding: 5px 10px;
+
+    .sort-button {
+      margin-bottom: 1em;
+      padding: 8px 16px;
+      background: #1a73e8;
+      color: white;
+      border: none;
       border-radius: 4px;
+      cursor: pointer;
     }
-    
-    .order-toggle:hover {
-      background: #e0e0e0;
+
+    .sort-button:hover {
+      background: #1557b0;
     }
   </style>
 </head>
 <body>
-  <button id="orderToggle" class="order-toggle">Order: Newest First</button>
+  <button id="sortToggle" class="sort-button">Sort Ascending</button>
   <ol id="comments"></ol>
 
   <script>
-    // Keep track of rendered comment IDs
+    // Keep track of rendered comment IDs and sort order
     const renderedComments = new Set();
-    let isDescending = true; // Default to newest first (descending)
+    let isAscending = true;
 
-    document.getElementById('orderToggle').addEventListener('click', function() {
-      isDescending = !isDescending;
-      this.textContent = `Order: ${isDescending ? 'Newest First' : 'Oldest First'}`;
+    const sortToggle = document.getElementById('sortToggle');
+    const commentsEl = document.getElementById('comments');
+
+    sortToggle.addEventListener('click', () => {
+      isAscending = !isAscending;
+      sortToggle.textContent = `Sort ${isAscending ? 'Ascending' : 'Descending'}`;
       
-      // Clear existing comments and reset rendered set
-      document.getElementById('comments').innerHTML = '';
+      // Clear rendered comments to force re-render
       renderedComments.clear();
-      
-      // Reload comments with new order
+      commentsEl.innerHTML = '';
       loadComments();
     });
 
     async function loadComments() {
       try {
         const project = await window.websim.getCurrentProject();
-        const sortOrder = isDescending ? 'desc' : 'asc';
-        const response = await fetch(`/api/v1/projects/${project.id}/comments?sort_order=${sortOrder}`);
+        const response = await fetch(`/api/v1/projects/${project.id}/comments`);
         const data = await response.json();
 
-        const commentsEl = document.getElementById('comments');
+        let comments = data.comments.data;
+        if (!isAscending) {
+          comments = comments.reverse();
+        }
         
-        data.comments.data.forEach(({comment}) => {
+        comments.forEach(({comment}) => {
           // Skip if already rendered
           if (renderedComments.has(comment.id)) {
             return;
