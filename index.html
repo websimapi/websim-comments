@@ -29,36 +29,54 @@
   <ol id="comments"></ol>
 
   <script>
-    async function loadComments() {
-      const project = await window.websim.getCurrentProject();
-      const response = await fetch(`/api/v1/projects/${project.id}/comments`);
-      const data = await response.json();
+    // Keep track of rendered comment IDs
+    const renderedComments = new Set();
 
-      const commentsEl = document.getElementById('comments');
-      
-      data.comments.data.forEach(({comment}) => {
-        const li = document.createElement('li');
-        li.className = 'comment';
+    async function loadComments() {
+      try {
+        const project = await window.websim.getCurrentProject();
+        const response = await fetch(`/api/v1/projects/${project.id}/comments`);
+        const data = await response.json();
+
+        const commentsEl = document.getElementById('comments');
         
-        const content = comment.raw_content || 
-          comment.content?.children?.[0]?.children?.[0]?.text || 
-          'No content';
+        data.comments.data.forEach(({comment}) => {
+          // Skip if already rendered
+          if (renderedComments.has(comment.id)) {
+            return;
+          }
           
-        const date = new Date(comment.created_at).toLocaleString();
-        
-        li.innerHTML = `
-          <span class="username">${comment.author?.username || 'Anonymous'}:</span>
-          ${content}
-          <span class="date">${date}</span>
-        `;
-        
-        commentsEl.appendChild(li);
-      });
+          const li = document.createElement('li');
+          li.className = 'comment';
+          
+          const content = comment.raw_content || 
+            comment.content?.children?.[0]?.children?.[0]?.text || 
+            'No content';
+            
+          const date = new Date(comment.created_at).toLocaleString();
+          
+          li.innerHTML = `
+            <span class="username">${comment.author?.username || 'Anonymous'}:</span>
+            ${content}
+            <span class="date">${date}</span>
+          `;
+          
+          commentsEl.appendChild(li);
+          
+          // Mark as rendered
+          renderedComments.add(comment.id);
+        });
+      } catch (err) {
+        console.error('Error loading comments:', err);
+      }
     }
 
+    // Initial load
     loadComments();
+
+    // Poll every second
+    setInterval(loadComments, 1000);
   </script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
 </body>
 </html>
-
