@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 0 20px;
+      line-height: 1.5;
+    }
+    
+    .comment {
+      margin-bottom: 1em;
+    }
+    
+    .username {
+      font-weight: bold;
+      color: #1a73e8;
+    }
+    
+    .date {
+      color: #666;
+      font-size: 0.9em;
+    }
+  </style>
+</head>
+<body>
+  <ol id="comments"></ol>
+
+  <script>
+    async function loadComments() {
+      const project = await window.websim.getCurrentProject();
+      const response = await fetch(`/api/v1/projects/${project.id}/comments`);
+      const data = await response.json();
+
+      const commentsEl = document.getElementById('comments');
+      
+      data.comments.data.forEach(({comment}) => {
+        const li = document.createElement('li');
+        li.className = 'comment';
+        
+        const content = comment.raw_content || 
+          comment.content?.children?.[0]?.children?.[0]?.text || 
+          'No content';
+          
+        const date = new Date(comment.created_at).toLocaleString();
+        
+        li.innerHTML = `
+          <span class="username">${comment.author?.username || 'Anonymous'}:</span>
+          ${content}
+          <span class="date">${date}</span>
+        `;
+        
+        commentsEl.appendChild(li);
+      });
+    }
+
+    loadComments();
+  </script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
+
