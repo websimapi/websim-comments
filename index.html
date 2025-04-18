@@ -37,19 +37,44 @@
     .sort-button:hover {
       background: #1557b0;
     }
+
+    .pinned-section {
+      margin-bottom: 2em;
+      padding: 1em;
+      background: #f8f9fa;
+      border-radius: 8px;
+      border: 1px solid #e9ecef;
+    }
+
+    .pinned-section h2 {
+      margin-top: 0;
+      color: #1a73e8;
+      font-size: 1.2em;
+    }
+
+    .pinned {
+      background: #f8f9fa;
+    }
   </style>
 </head>
 <body>
+  <div class="pinned-section">
+    <h2>📌 Pinned Comments</h2>
+    <ol id="pinnedComments"></ol>
+  </div>
+  
   <button id="sortToggle" class="sort-button">Sort Ascending</button>
   <ol id="comments"></ol>
 
   <script>
     // Keep track of rendered comment IDs and sort order
     const renderedComments = new Set();
+    const renderedPinnedComments = new Set();
     let isAscending = true;
 
     const sortToggle = document.getElementById('sortToggle');
     const commentsEl = document.getElementById('comments');
+    const pinnedCommentsEl = document.getElementById('pinnedComments');
 
     sortToggle.addEventListener('click', () => {
       isAscending = !isAscending;
@@ -57,13 +82,18 @@
       
       // Clear rendered comments to force re-render
       renderedComments.clear();
+      renderedPinnedComments.clear();
       commentsEl.innerHTML = '';
+      pinnedCommentsEl.innerHTML = '';
       loadComments();
     });
 
-    function insertComment(comment, comments) {
+    function insertComment(comment, comments, isPinned = false) {
       const li = document.createElement('li');
       li.className = 'comment';
+      if (isPinned) {
+        li.className += ' pinned';
+      }
       
       const content = comment.raw_content || 
         comment.content?.children?.[0]?.children?.[0]?.text || 
@@ -77,15 +107,23 @@
         <span class="date">${date}</span>
       `;
 
+      const targetList = isPinned ? pinnedCommentsEl : commentsEl;
+      const renderedSet = isPinned ? renderedPinnedComments : renderedComments;
+
       // Find the correct position to insert the new comment
       const commentDate = new Date(comment.created_at).getTime();
       let insertIndex = 0;
 
       // Convert NodeList to Array for easier manipulation
-      const existingItems = Array.from(commentsEl.children);
+      const existingItems = Array.from(targetList.children);
       
       for (let i = 0; i < existingItems.length; i++) {
-        const existingComment = comments.find(c => c.comment.id === renderedComments.values().next().value);
+        const existingComment = comments.find(c => 
+          c.comment.id === (isPinned ? 
+            renderedPinnedComments.values().next().value : 
+            renderedComments.values().next().value
+          )
+        );
         if (!existingComment) continue;
         
         const existingDate = new Date(existingComment.comment.created_at).getTime();
@@ -107,13 +145,13 @@
 
       // Insert at the correct position
       if (insertIndex >= existingItems.length) {
-        commentsEl.appendChild(li);
+        targetList.appendChild(li);
       } else {
-        commentsEl.insertBefore(li, existingItems[insertIndex]);
+        targetList.insertBefore(li, existingItems[insertIndex]);
       }
       
       // Mark as rendered
-      renderedComments.add(comment.id);
+      renderedSet.add(comment.id);
     }
 
     async function loadComments() {
@@ -128,12 +166,15 @@
         }
         
         comments.forEach(({comment}) => {
-          // Skip if already rendered
-          if (renderedComments.has(comment.id)) {
+          // Skip if already rendered in appropriate list
+          const isPinned = comment.pinned;
+          const renderedSet = isPinned ? renderedPinnedComments : renderedComments;
+          
+          if (renderedSet.has(comment.id)) {
             return;
           }
           
-          insertComment(comment, comments);
+          insertComment(comment, comments, isPinned);
         });
       } catch (err) {
         console.error('Error loading comments:', err);
