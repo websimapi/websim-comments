@@ -61,7 +61,10 @@
     async function loadComments() {
       try {
         const project = await window.websim.getCurrentProject();
-        const response = await fetch(`/api/v1/projects/${project.id}/comments?sort_order=${isAscending ? 'asc' : 'desc'}`);
+        // Use created_at as sort_by and specify sort_order
+        const response = await fetch(
+          `/api/v1/projects/${project.id}/comments?sort_by=created_at&sort_order=${isAscending ? 'asc' : 'desc'}`
+        );
         const data = await response.json();
 
         const commentsEl = document.getElementById('comments');
