@@ -23,19 +23,45 @@
       color: #666;
       font-size: 0.9em;
     }
+
+    .controls {
+      margin-bottom: 1em;
+    }
+
+    button {
+      padding: 0.5em 1em;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
+  <div class="controls">
+    <button onclick="toggleOrder()">
+      Sort: <span id="orderText">Newest First</span>
+    </button>
+  </div>
   <ol id="comments"></ol>
 
   <script>
     // Keep track of rendered comment IDs
     const renderedComments = new Set();
+    let isAscending = false;
+
+    function toggleOrder() {
+      isAscending = !isAscending;
+      document.getElementById('orderText').textContent = 
+        isAscending ? 'Oldest First' : 'Newest First';
+      
+      // Clear rendered comments to force refresh
+      renderedComments.clear();
+      document.getElementById('comments').innerHTML = '';
+      loadComments();
+    }
 
     async function loadComments() {
       try {
         const project = await window.websim.getCurrentProject();
-        const response = await fetch(`/api/v1/projects/${project.id}/comments`);
+        const response = await fetch(`/api/v1/projects/${project.id}/comments?sort_order=${isAscending ? 'asc' : 'desc'}`);
         const data = await response.json();
 
         const commentsEl = document.getElementById('comments');
