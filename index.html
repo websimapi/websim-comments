@@ -61,6 +61,61 @@
       loadComments();
     });
 
+    function insertComment(comment, comments) {
+      const li = document.createElement('li');
+      li.className = 'comment';
+      
+      const content = comment.raw_content || 
+        comment.content?.children?.[0]?.children?.[0]?.text || 
+        'No content';
+        
+      const date = new Date(comment.created_at).toLocaleString();
+      
+      li.innerHTML = `
+        <span class="username">${comment.author?.username || 'Anonymous'}:</span>
+        ${content}
+        <span class="date">${date}</span>
+      `;
+
+      // Find the correct position to insert the new comment
+      const commentDate = new Date(comment.created_at).getTime();
+      let insertIndex = 0;
+
+      // Convert NodeList to Array for easier manipulation
+      const existingItems = Array.from(commentsEl.children);
+      
+      for (let i = 0; i < existingItems.length; i++) {
+        const existingComment = comments.find(c => c.comment.id === renderedComments.values().next().value);
+        if (!existingComment) continue;
+        
+        const existingDate = new Date(existingComment.comment.created_at).getTime();
+        
+        if (isAscending) {
+          if (commentDate > existingDate) {
+            insertIndex = i + 1;
+          } else {
+            break;
+          }
+        } else {
+          if (commentDate < existingDate) {
+            insertIndex = i + 1;
+          } else {
+            break;
+          }
+        }
+      }
+
+      // Insert at the correct position
+      if (insertIndex >= existingItems.length) {
+        commentsEl.appendChild(li);
+      } else {
+        commentsEl.insertBefore(li, existingItems[insertIndex]);
+      }
+      
+      // Mark as rendered
+      renderedComments.add(comment.id);
+    }
+
     async function loadComments() {
       try {
         const project = await window.websim.getCurrentProject();
@@ -78,25 +133,7 @@
             return;
           }
           
-          const li = document.createElement('li');
-          li.className = 'comment';
-          
-          const content = comment.raw_content || 
-            comment.content?.children?.[0]?.children?.[0]?.text || 
-            'No content';
-            
-          const date = new Date(comment.created_at).toLocaleString();
-          
-          li.innerHTML = `
-            <span class="username">${comment.author?.username || 'Anonymous'}:</span>
-            ${content}
-            <span class="date">${date}</span>
-          `;
-          
-          commentsEl.appendChild(li);
-          
-          // Mark as rendered
-          renderedComments.add(comment.id);
+          insertComment(comment, comments);
         });
       } catch (err) {
         console.error('Error loading comments:', err);
