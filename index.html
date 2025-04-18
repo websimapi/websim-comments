@@ -96,9 +96,26 @@
       loadComments();
     });
 
+    function removeComment(commentId, isPinned = false) {
+      const targetList = isPinned ? pinnedCommentsEl : commentsEl;
+      const comment = Array.from(targetList.children).find(li => {
+        // Extract comment ID from rendered content using data attribute
+        return li.dataset.commentId === commentId;
+      });
+      if (comment) {
+        comment.remove();
+      }
+      if (isPinned) {
+        renderedPinnedComments.delete(commentId);
+      } else {
+        renderedComments.delete(commentId);
+      }
+    }
+
     function insertComment(comment, comments, isPinned = false) {
       const li = document.createElement('li');
       li.className = 'comment';
+      li.dataset.commentId = comment.id; // Add comment ID as data attribute
       if (isPinned) {
         li.className += ' pinned';
       }
@@ -128,10 +145,7 @@
       
       for (let i = 0; i < existingItems.length; i++) {
         const existingComment = comments.find(c => 
-          c.comment.id === (isPinned ? 
-            renderedPinnedComments.values().next().value : 
-            renderedComments.values().next().value
-          )
+          c.comment.id === existingItems[i].dataset.commentId
         );
         if (!existingComment) continue;
         
@@ -174,11 +188,21 @@
           comments = comments.reverse();
         }
         
+        // Check for comments that changed pinned status
         comments.forEach(({comment}) => {
-          // Skip if already rendered in appropriate list
           const isPinned = comment.pinned;
-          const renderedSet = isPinned ? renderedPinnedComments : renderedComments;
+          const wasRenderedAsPinned = renderedPinnedComments.has(comment.id);
+          const wasRenderedAsNormal = renderedComments.has(comment.id);
+
+          // If pinned status changed, remove from old list
+          if (isPinned && wasRenderedAsNormal) {
+            removeComment(comment.id, false);
+          } else if (!isPinned && wasRenderedAsPinned) {
+            removeComment(comment.id, true);
+          }
           
+          // Skip if already rendered in appropriate list
+          const renderedSet = isPinned ? renderedPinnedComments : renderedComments;
           if (renderedSet.has(comment.id)) {
             return;
           }
