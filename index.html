@@ -23,48 +23,47 @@
       color: #666;
       font-size: 0.9em;
     }
-
-    .controls {
-      margin-bottom: 1em;
-    }
-
-    button {
-      padding: 0.5em 1em;
+    
+    .order-toggle {
+      margin-bottom: 15px;
       cursor: pointer;
+      background: #f0f0f0;
+      border: 1px solid #ddd;
+      padding: 5px 10px;
+      border-radius: 4px;
+    }
+    
+    .order-toggle:hover {
+      background: #e0e0e0;
     }
   </style>
 </head>
 <body>
-  <div class="controls">
-    <button onclick="toggleOrder()">
-      Sort: <span id="orderText">Newest First</span>
-    </button>
-  </div>
+  <button id="orderToggle" class="order-toggle">Order: Newest First</button>
   <ol id="comments"></ol>
 
   <script>
     // Keep track of rendered comment IDs
     const renderedComments = new Set();
-    let isAscending = false;
+    let isDescending = true; // Default to newest first (descending)
 
-    function toggleOrder() {
-      isAscending = !isAscending;
-      document.getElementById('orderText').textContent = 
-        isAscending ? 'Oldest First' : 'Newest First';
+    document.getElementById('orderToggle').addEventListener('click', function() {
+      isDescending = !isDescending;
+      this.textContent = `Order: ${isDescending ? 'Newest First' : 'Oldest First'}`;
       
-      // Clear rendered comments to force refresh
-      renderedComments.clear();
+      // Clear existing comments and reset rendered set
       document.getElementById('comments').innerHTML = '';
+      renderedComments.clear();
+      
+      // Reload comments with new order
       loadComments();
-    }
+    });
 
     async function loadComments() {
       try {
         const project = await window.websim.getCurrentProject();
-        // Use created_at as sort_by and specify sort_order
-        const response = await fetch(
-          `/api/v1/projects/${project.id}/comments?sort_by=created_at&sort_order=${isAscending ? 'asc' : 'desc'}`
-        );
+        const sortOrder = isDescending ? 'desc' : 'asc';
+        const response = await fetch(`/api/v1/projects/${project.id}/comments?sort_order=${sortOrder}`);
         const data = await response.json();
 
         const commentsEl = document.getElementById('comments');
