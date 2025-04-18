@@ -64,14 +64,11 @@
     async function loadComments() {
       try {
         const project = await window.websim.getCurrentProject();
-        const response = await fetch(`/api/v1/projects/${project.id}/comments`);
+        const sortOrder = isAscending ? 'asc' : 'desc';
+        const response = await fetch(`/api/v1/projects/${project.id}/comments?sort_by=created_at&sort_order=${sortOrder}`);
         const data = await response.json();
 
-        let comments = data.comments.data;
-        if (!isAscending) {
-          comments = comments.reverse();
-        }
-        
+        const comments = data.comments.data;
         comments.forEach(({comment}) => {
           // Skip if already rendered
           if (renderedComments.has(comment.id)) {
