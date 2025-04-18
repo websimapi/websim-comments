@@ -25,7 +25,9 @@
     }
 
     .sort-button {
-      margin-bottom: 1em;
+      position: absolute;
+      top: 40px;
+      right: 20px;
       padding: 8px 16px;
       background: #1a73e8;
       color: white;
@@ -58,12 +60,13 @@
   </style>
 </head>
 <body>
+  <button id="sortToggle" class="sort-button">Sort Ascending</button>
+
   <div class="pinned-section">
     <h2>📌 Pinned Comments</h2>
     <ol id="pinnedComments"></ol>
   </div>
   
-  <button id="sortToggle" class="sort-button">Sort Ascending</button>
   <ol id="comments"></ol>
 
   <script>
