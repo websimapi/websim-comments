@@ -139,28 +139,6 @@
       height: 256px;
       object-fit: cover;
     }
-    .comment .comment-main img {
-      max-width: 100%;
-      border-radius: 4px;
-      margin: 8px 0;
-      width: 256px;
-      height: 256px;
-      object-fit: cover;
-    }
-    .comment-container {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-    }
-    .comment-avatar {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      object-fit: cover;
-    }
-    .comment-main {
-      flex: 1;
-    }
   </style>
 </head>
 <body>
@@ -323,6 +301,8 @@
         li.className += ' pinned';
       }
       
+      const username = comment.author?.username || 'Anonymous';
+      const date = new Date(comment.created_at).toLocaleString();
       let content = comment.raw_content || 
         comment.content?.children?.[0]?.children?.[0]?.text || 
         'No content';
@@ -335,27 +315,13 @@
         contentHtml = await createWebsimCard(websimUrlMatch[0]);
       }
       
-      if (contentHtml) {
-         li.innerHTML = contentHtml;
-      } else {
-        const username = comment.author?.username || 'Anonymous';
-        const parsedContent = parseContent(content);
-        const userAvatarUrl = `https://images.websim.com/avatar/${username}`;
-        const userProfileUrl = `https://websim.ai/@${username}`;
-        
-        li.innerHTML = `
-          <div class="comment-container">
-            <a href="${userProfileUrl}" target="_blank">
-              <img src="${userAvatarUrl}" class="comment-avatar">
-            </a>
-            <div class="comment-main">
-              <a href="${userProfileUrl}" target="_blank" class="username">${username}</a>:
-              ${parsedContent}
-              <span class="date">${timeAgo(comment.created_at)}</span>
-            </div>
-          </div>
-        `;
-      }
+      const innerContent = contentHtml || parseContent(content);
+
+      li.innerHTML = `
+        <a href="https://websim.ai/@${username}" class="username">${username}</a>:
+        ${innerContent}
+        <span class="date">${date}</span>
+      `;
 
       const targetList = isPinned ? pinnedCommentsEl : commentsEl;
       const renderedSet = isPinned ? renderedPinnedComments : renderedComments;
