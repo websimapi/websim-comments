@@ -29,6 +29,74 @@
       font-size: 0.9em;
     }
 
+    .websim-card {
+      display: flex;
+      border: 1px solid #e9ecef;
+      border-radius: 12px;
+      padding: 16px;
+      margin: 8px 0;
+      background-color: #f8f9fa;
+      max-width: 550px;
+    }
+    .comment:has(.websim-card) {
+        /* Adjust spacing for comments that are just cards */
+        margin-bottom: 0.5em;
+    }
+    .websim-thumbnail {
+      width: 128px;
+      height: 96px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-right: 16px;
+      border: 1px solid #e9ecef;
+    }
+    .websim-info {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex-grow: 1;
+      min-width: 0; /* a fix for flexbox overflow */
+    }
+    .websim-title {
+      font-weight: 600;
+      font-size: 1.1em;
+      margin: 0 0 4px 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .websim-author {
+      display: flex;
+      align-items: center;
+      color: #555;
+      font-size: 0.9em;
+      gap: 6px;
+    }
+    .websim-author img {
+      width: 20px !important;
+      height: 20px !important;
+      border-radius: 50%;
+      margin: 0 !important;
+    }
+    .websim-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      font-size: 0.9em;
+      color: #666;
+    }
+    .websim-stats {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .websim-stats span {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
     .sort-button {
       position: absolute;
       top: 40px;
@@ -129,7 +197,102 @@
       return content;
     }
 
-    function insertComment(comment, comments, isPinned = false) {
+    function timeAgo(dateString) {
+      const date = new Date(dateString);
+      const now = new Date();
+      const seconds = Math.floor((now - date) / 1000);
+
+      let interval = seconds / 31536000;
+      if (interval > 1) {
+        return Math.floor(interval) + "y";
+      }
+      interval = seconds / 2592000;
+      if (interval > 1) {
+        return Math.floor(interval) + "mo";
+      }
+      interval = seconds / 86400;
+      if (interval > 1) {
+        return Math.floor(interval) + "d";
+      }
+      interval = seconds / 3600;
+      if (interval > 1) {
+        return Math.floor(interval) + "h";
+      }
+      interval = seconds / 60;
+      if (interval > 1) {
+        return Math.floor(interval) + "m";
+      }
+      return Math.floor(seconds) + "s";
+    }
+
+    async function createWebsimCard(url) {
+      try {
+        let projectData;
+        const projectMatch = url.match(/\/p\/([a-z0-9_-]{20})/);
+        const slugMatch = url.match(/@([a-zA-Z0-9_]{3,32})\/([a-zA-Z0-9-]{3,50})/);
+        
+        if (projectMatch) {
+          const projectId = projectMatch[1];
+          const response = await fetch(`/api/v1/projects/${projectId}`);
+          if (!response.ok) return null;
+          projectData = await response.json();
+        } else if (slugMatch) {
+          const username = slugMatch[1];
+          const slug = slugMatch[2];
+          const response = await fetch(`/api/v1/users/${username}/slugs/${slug}`);
+          if (!response.ok) return null;
+          projectData = await response.json();
+        } else {
+          return null; // Not a supported websim project link
+        }
+
+        if (!projectData || !projectData.project) return null;
+
+        const { project, project_revision, site } = projectData;
+
+        const thumbnailUrl = project_revision.current_screenshot_url || (site ? `https://images.websim.com/v1/site/${site.id}/600` : 'https://via.placeholder.com/128x96');
+        const title = project.title || 'Untitled Project';
+        const author = project.created_by?.username || 'Anonymous';
+        const authorAvatarUrl = `https://images.websim.com/avatar/${author}`;
+        const likes = project.stats?.likes || 0;
+        const comments = project.stats?.comments || 0;
+        const views = project.stats?.views || 0;
+        const age = timeAgo(project.created_at);
+        const projectUrl = `https://websim.com/p/${project.id}`;
+
+        return `
+          <div class="websim-card">
+            <a href="${projectUrl}" target="_blank"><img src="${thumbnailUrl}" class="websim-thumbnail"></a>
+            <div class="websim-info">
+              <div>
+                <a href="${projectUrl}" target="_blank" style="text-decoration: none; color: inherit;"><h3 class="websim-title">${title}</h3></a>
+                <div class="websim-author">
+                  <a href="https://websim.ai/@${author}" target="_blank" style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 6px;">
+                    <img src="${authorAvatarUrl}">
+                    @${author}
+                  </a>
+                </div>
+              </div>
+              <div class="websim-meta">
+                <div class="websim-stats">
+                  <span>❤️ ${likes}</span>
+                  <span>💬 ${comments}</span>
+                  <span>👁️ ${views}</span>
+                </div>
+                <div class="websim-age">
+                  🕒 ${age}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        console.error('Error creating websim card:', err);
+        return null;
+      }
+    }
+
+    async function insertComment(comment, comments, isPinned = false) {
       const li = document.createElement('li');
       li.className = 'comment';
       li.dataset.commentId = comment.id;
@@ -141,17 +304,27 @@
         comment.content?.children?.[0]?.children?.[0]?.text || 
         'No content';
 
-      // Parse content to properly render images
-      content = parseContent(content);
-        
-      const date = new Date(comment.created_at).toLocaleString();
-      const username = comment.author?.username || 'Anonymous';
+      // Check if the entire comment content is a websim URL
+      const websimUrlMatch = content.trim().match(/^https?:\/\/websim\.(ai|com)\/\S+$/);
+    
+      let contentHtml;
+      if (websimUrlMatch) {
+        contentHtml = await createWebsimCard(websimUrlMatch[0]);
+      }
       
-      li.innerHTML = `
-        <a href="https://websim.ai/@${username}" class="username">${username}</a>:
-        ${content}
-        <span class="date">${date}</span>
-      `;
+      if (contentHtml) {
+         li.innerHTML = contentHtml;
+      } else {
+        const date = new Date(comment.created_at).toLocaleString();
+        const username = comment.author?.username || 'Anonymous';
+        const parsedContent = parseContent(content);
+        
+        li.innerHTML = `
+          <a href="https://websim.ai/@${username}" class="username">${username}</a>:
+          ${parsedContent}
+          <span class="date">${date}</span>
+        `;
+      }
 
       const targetList = isPinned ? pinnedCommentsEl : commentsEl;
       const renderedSet = isPinned ? renderedPinnedComments : renderedComments;
@@ -221,10 +394,10 @@
         }
         
         // Check for comments that are new or changed pinned status
-        commentsToProcess.forEach(({comment}) => {
+        for (const { comment } of commentsToProcess) {
           if (comment.deleted) {
             // Already handled, just ensuring it's not re-added
-            return;
+            continue;
           }
         
           const isPinned = comment.pinned;
@@ -241,11 +414,11 @@
           // Skip if already rendered in appropriate list
           const renderedSet = isPinned ? renderedPinnedComments : renderedComments;
           if (renderedSet.has(comment.id)) {
-            return;
+            continue;
           }
           
-          insertComment(comment, commentsWithCursor, isPinned);
-        });
+          await insertComment(comment, commentsWithCursor, isPinned);
+        }
       } catch (err) {
         console.error('Error loading comments:', err);
       }
