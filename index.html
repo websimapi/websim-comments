@@ -156,6 +156,7 @@
     const renderedComments = new Set();
     const renderedPinnedComments = new Set();
     let isAscending = true;
+    let isLoading = false;
 
     const sortToggle = document.getElementById('sortToggle');
     const commentsEl = document.getElementById('comments');
@@ -371,6 +372,10 @@
     }
 
     async function loadComments() {
+      if (isLoading) {
+        return;
+      }
+      isLoading = true;
       try {
         const project = await window.websim.getCurrentProject();
         const response = await fetch(`/api/v1/projects/${project.id}/comments`);
@@ -421,6 +426,8 @@
         }
       } catch (err) {
         console.error('Error loading comments:', err);
+      } finally {
+        isLoading = false;
       }
     }
 
