@@ -200,18 +200,35 @@
         const response = await fetch(`/api/v1/projects/${project.id}/comments`);
         const data = await response.json();
 
-        let comments = data.comments.data;
+        const commentsWithCursor = data.comments.data;
+        const fetchedCommentsMap = new Map(commentsWithCursor.map(({ comment }) => [comment.id, comment]));
+
+        // Check for comments that need to be removed (deleted or no longer in list)
+        const allRenderedIds = new Set([...renderedComments, ...renderedPinnedComments]);
+        for (const commentId of allRenderedIds) {
+          const commentData = fetchedCommentsMap.get(commentId);
+          if (!commentData || commentData.deleted) {
+            removeComment(commentId, renderedPinnedComments.has(commentId));
+          }
+        }
+
+        let commentsToProcess = commentsWithCursor;
         if (!isAscending) {
-          comments = comments.reverse();
+          commentsToProcess = [...commentsToProcess].reverse();
         }
         
-        // Check for comments that changed pinned status
-        comments.forEach(({comment}) => {
+        // Check for comments that are new or changed pinned status
+        commentsToProcess.forEach(({comment}) => {
+          if (comment.deleted) {
+            // Already handled, just ensuring it's not re-added
+            return;
+          }
+        
           const isPinned = comment.pinned;
           const wasRenderedAsPinned = renderedPinnedComments.has(comment.id);
           const wasRenderedAsNormal = renderedComments.has(comment.id);
 
-          // If pinned status changed, remove from old list
+          // If pinned status changed, remove from old list to be re-added to the new one
           if (isPinned && wasRenderedAsNormal) {
             removeComment(comment.id, false);
           } else if (!isPinned && wasRenderedAsPinned) {
@@ -224,7 +241,7 @@
             return;
           }
           
-          insertComment(comment, comments, isPinned);
+          insertComment(comment, commentsWithCursor, isPinned);
         });
       } catch (err) {
         console.error('Error loading comments:', err);
