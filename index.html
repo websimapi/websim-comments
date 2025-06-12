@@ -131,7 +131,16 @@
       background: #f8f9fa;
     }
 
-    .comment img {
+    .avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: middle;
+      object-fit: cover;
+    }
+
+    .comment-image {
       max-width: 100%;
       border-radius: 4px;
       margin: 8px 0;
@@ -192,9 +201,9 @@
 
     function parseContent(content) {
       // Handle markdown-style image links
-      content = content.replace(/\[!\[.*?\]\((.*?)\)\]\(.*?\)/g, '<img src="$1" />');
+      content = content.replace(/\[!\[.*?\]\((.*?)\)\]\(.*?\)/g, '<img class="comment-image" src="$1" />');
       // Handle simple markdown images 
-      content = content.replace(/!\[.*?\]\((.*?)\)/g, '<img src="$1" />');
+      content = content.replace(/!\[.*?\]\((.*?)\)/g, '<img class="comment-image" src="$1" />');
       return content;
     }
 
@@ -317,8 +326,11 @@
       
       const innerContent = contentHtml || parseContent(content);
 
+      const avatarUrl = username !== 'Anonymous' ? `https://images.websim.com/avatar/${username}` : '';
+      const avatarImg = avatarUrl ? `<img src="${avatarUrl}" class="avatar">` : '';
+
       li.innerHTML = `
-        <a href="https://websim.ai/@${username}" class="username">${username}</a>:
+        ${avatarImg}<a href="https://websim.ai/@${username}" class="username">${username}</a>:
         ${innerContent}
         <span class="date">${date}</span>
       `;
